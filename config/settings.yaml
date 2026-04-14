@@ -1,0 +1,198 @@
+system:
+  name: "cross-repo-graph"
+  version: "1.0.0"
+  environment: "production"
+  log_level: "INFO"
+
+neo4j:
+  uri: "bolt://localhost:7687"
+  username: "neo4j"
+  password: "password"
+  database: "neo4j"
+  max_connection_pool_size: 50
+  connection_timeout: 30
+
+parsers:
+  java:
+    enabled: true
+    file_patterns:
+      - "*.java"
+    exclude_patterns:
+      - "**/test/**"
+      - "**/tests/**"
+      - "**/Test*.java"
+      
+  python:
+    enabled: true
+    file_patterns:
+      - "*.py"
+    exclude_patterns:
+      - "**/test/**"
+      - "**/tests/**"
+      - "**/*_test.py"
+      - "**/test_*.py"
+      - "**/__pycache__/**"
+      
+  typescript:
+    enabled: true
+    file_patterns:
+      - "*.ts"
+      - "*.tsx"
+    exclude_patterns:
+      - "**/test/**"
+      - "**/tests/**"
+      - "**/*.test.ts"
+      - "**/*.spec.ts"
+      - "**/node_modules/**"
+      
+  config:
+    enabled: true
+    file_patterns:
+      - "*.json"
+      - "*.yaml"
+      - "*.yml"
+      - "*.xml"
+      - "*.properties"
+    exclude_patterns:
+      - "**/node_modules/**"
+      - "**/package-lock.json"
+      - "**/yarn.lock"
+      - "**/pom.xml"
+
+semantic:
+  call_detection:
+    python_clients:
+      - "requests"
+      - "httpx"
+      - "aiohttp"
+      - "urllib"
+      - "http.client"
+      
+    java_clients:
+      - "RestTemplate"
+      - "WebClient"
+      - "FeignClient"
+      - "HttpClient"
+      - "OkHttp"
+      - "CloseableHttpClient"
+      
+    typescript_clients:
+      - "axios"
+      - "fetch"
+      - "http"
+      - "request"
+      - "superagent"
+      
+  api_keys:
+    json:
+      - "url"
+      - "uri"
+      - "targetUri"
+      - "targetURL"
+      - "endpoint"
+      - "api"
+      - "baseUrl"
+      - "serviceUrl"
+      - "service_url"
+      - "api_url"
+      - "apiUrl"
+      - "base_url"
+      
+    yaml:
+      - "url"
+      - "uri"
+      - "endpoint"
+      - "service"
+      - "base-url"
+      - "baseUrl"
+      - "routes"
+      - "path"
+      - "gateway"
+      - "upstream"
+      
+    gateway:
+      - "x-backend-gateway"
+      - "x-forward-url"
+      - "x-service-name"
+      - "x-upstream"
+      - "x-target-service"
+      - "backend"
+      - "proxy"
+      
+  forbidden_keys:
+    - "redirect"
+    - "static"
+    - "template"
+    - "error_page"
+    - "mock"
+    - "fallback"
+    - "test"
+    - "example"
+    - "doc"
+    - "doc_url"
+
+matcher:
+  cross_repo:
+    path_similarity_weight: 0.35
+    method_match_weight: 0.25
+    service_match_weight: 0.20
+    context_score_weight: 0.20
+    min_score_threshold: 0.75
+    
+  fuzzy_threshold: 85
+  
+  service_mappings:
+    - pattern: "user-service"
+      aliases:
+        - "user"
+        - "users"
+        - "userapi"
+        - "user-api"
+    - pattern: "order-service"
+      aliases:
+        - "order"
+        - "orders"
+        - "orderapi"
+        - "order-api"
+        
+  path_normalization:
+    param_patterns:
+      - pattern: "^\\d+$"
+        replace: "{id}"
+      - pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        replace: "{uuid}"
+      - pattern: "^[a-zA-Z0-9_\\-\\.]+@[a-zA-Z0-9_\\-\\.]+\\.[a-zA-Z]{2,}$"
+        replace: "{email}"
+
+graph:
+  batch_size: 1000
+  max_retries: 3
+  retry_delay: 1.0
+  
+  node_indexes:
+    - "name"
+    - "path"
+    - "method"
+    - "service"
+    - "repo_id"
+    
+  edge_indexes:
+    - "type"
+    - "confidence"
+
+confidence:
+  min_threshold: 0.5
+  high_threshold: 0.8
+  
+  weights:
+    exact_match: 1.0
+    fuzzy_match: 0.8
+    pattern_match: 0.7
+    config_inference: 0.6
+    naming_convention: 0.5
+
+logging:
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/cross-repo-graph.log"
+  max_size: 10485760
+  backup_count: 5
